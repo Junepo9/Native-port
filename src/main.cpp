@@ -8,6 +8,7 @@
 #include "controls.h"
 #include "cstick.h"
 #include "display.h"
+#include "gpu_renderer.h"
 #include "hid.h"
 #include "scene.h"
 #include "settings.h"
@@ -79,13 +80,19 @@ int main(int, char**) {
     }
 
     // No PRESENTVSYNC: we pace frames ourselves so 30/60/uncapped all work.
-    SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    // Prefer the OpenGL ES 2 driver on Android and OpenGL on desktop.
+    SDL_Renderer* renderer = createGpuRenderer(window);
     if (!renderer) {
         std::fprintf(stderr, "SDL_CreateRenderer failed: %s\n", SDL_GetError());
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;
     }
+    SDL_RendererInfo rendererInfo;
+    if (SDL_GetRendererInfo(renderer, &rendererInfo) == 0) {
+        std::fprintf(stderr, "Renderer: %s\n", rendererInfo.name);
+    }
+    const bool useGpuScene = !rendererIsSoftware(renderer);
     applyLayout(renderer);
 
     Settings st;
@@ -260,25 +267,29 @@ int main(int, char**) {
         float time = static_cast<float>(SDL_GetTicks()) * 0.001f;
 
         if (!gL.showBottom) {
-            // --- Draw the top screen --------------------------------------
-            top.clearDepth();
-            for (int y = 0; y < top.h; y++) top.fillRect(0, y, top.w, 1, tintFor(state, y, top.h));
+            if (!useGpuScene) {
+                // --- Draw the top screen (software fallback) --------------
+                top.clearDepth();
+                for (int y = 0; y < top.h; y++)
+                    top.fillRect(0, y, top.w, 1, tintFor(state, y, top.h));
 
-            if (headerLen >= 0x120) {
-                int cellW = top.w / 32;
-                int cellH = (top.h * 10) / 240;
-                if (cellW < 1) cellW = 1;
-                if (cellH < 1) cellH = 1;
-                for (int i = 0; i < 32; i++) {
-                    int v = header[0x100 + i];
-                    top.fillRect(i * cellW, 0, cellW - 1, cellH, rgb(v, v, v));
+                if (headerLen >= 0x120) {
+                    int cellW = top.w / 32;
+                    int cellH = (top.h * 10) / 240;
+                    if (cellW < 1) cellW = 1;
+                    if (cellH < 1) cellH = 1;
+                    for (int i = 0; i < 32; i++) {
+                        int v = header[0x100 + i];
+                        top.fillRect(i * cellW, 0, cellW - 1, cellH, rgb(v, v, v));
+                    }
                 }
+
+                drawTestScene(top, cam, time);
+
+                top.fillRect(static_cast<int>(boxX), static_cast<int>(boxY), 24, 24,
+                             palette[colorIdx]);
+                top.upload();
             }
-
-            drawTestScene(top, cam, time);
-
-            top.fillRect(static_cast<int>(boxX), static_cast<int>(boxY), 24, 24, palette[colorIdx]);
-            top.upload();
         } else {
             // --- Draw the bottom screen -----------------------------------
             bottom.clear(rgb(20, 20, 26));
@@ -295,6 +306,7 @@ int main(int, char**) {
         }
 
         // --- Present ------------------------------------------------------
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
         SDL_SetRenderDrawColor(renderer, 24, 24, 28, 255);
         SDL_RenderClear(renderer);
 
@@ -303,7 +315,30 @@ int main(int, char**) {
                           gL.screen.h + 16};
         SDL_RenderFillRect(renderer, &bezel);
 
-        SDL_RenderCopy(renderer, gL.showBottom ? bottom.tex : top.tex, nullptr, &gL.screen);
+        if (gL.showBottom) {
+            SDL_RenderCopy(renderer, bottom.tex, nullptr, &gL.screen);
+        } else if (useGpuScene) {
+            // --- Draw the top screen on the GPU --------------------------
+            SDL_RenderSetClipRect(renderer, &gL.screen);
+            gpuDrawTopScreen(renderer, gL.screen, tintFor(state, 0, top.h),
+                             tintFor(state, top.h - 1, top.h), header, headerLen, cam, time);
+
+            int boxW = 24 * gL.screen.w / top.w;
+            int boxH = 24 * gL.screen.h / top.h;
+            if (boxW < 1) boxW = 1;
+            if (boxH < 1) boxH = 1;
+            SDL_Rect box = {gL.screen.x + static_cast<int>(boxX * gL.screen.w / top.w),
+                            gL.screen.y + static_cast<int>(boxY * gL.screen.h / top.h),
+                            boxW, boxH};
+            uint32_t c = palette[colorIdx];
+            SDL_SetRenderDrawColor(renderer, static_cast<Uint8>((c >> 16) & 0xFF),
+                                   static_cast<Uint8>((c >> 8) & 0xFF),
+                                   static_cast<Uint8>(c & 0xFF), 255);
+            SDL_RenderFillRect(renderer, &box);
+            SDL_RenderSetClipRect(renderer, nullptr);
+        } else {
+            SDL_RenderCopy(renderer, top.tex, nullptr, &gL.screen);
+        }
 
         drawControls(renderer, hid);
         drawCStick(renderer, stick.active ? stick.x : 0.0f, stick.active ? stick.y : 0.0f);
