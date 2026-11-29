@@ -38,6 +38,21 @@
 #include "display.h"
 #include "hid.h"
 
+using BTN_A = ::BTN_A;
+using BTN_B = ::BTN_B;
+using BTN_X = ::BTN_X;
+using BTN_Y = ::BTN_Y;
+using BTN_L = ::BTN_L;
+using BTN_R = ::BTN_R;
+using BTN_ZL = ::BTN_ZL;
+using BTN_ZR = ::BTN_ZR;
+using BTN_START = ::BTN_START;
+using BTN_SELECT = ::BTN_SELECT;
+using BTN_DUP = ::BTN_DUP;
+using BTN_DDOWN = ::BTN_DDOWN;
+using BTN_DLEFT = ::BTN_DLEFT;
+using BTN_DRIGHT = ::BTN_DRIGHT;
+
 // ---------------------------------------------------------------------------
 // Layout
 //
@@ -85,7 +100,7 @@ static void computeLayout(int winW, int winH) {
     const int scrY = 36, gap = 12;
     const int rowY = 372, rowH = 56;
     const int scrH = rowY - scrY - gap;
-    const int scrW = L.showBottom ? scrH * BOT_W / BOT_H : scrH * TOP_W / TOP_H;
+    const int scrW = L.showBottom ? scrH * BOT_W / BOT_H : scrH * TOP_W / static_cast<int>(TOP_H);
     L.screen = {(vw - scrW) / 2, scrY, scrW, scrH};
 
     // Swap button, immediately left of the SET button.
@@ -228,6 +243,7 @@ struct Input {
     std::vector<TouchPoint> touches;
     std::vector<SDL_GameController*> pads;
     SDL_FingerID padId = NO_FINGER;  // the finger currently steering the circle pad
+    bool selectPressed = false;         // whether SDLK_SELECT is currently pressed
 
     void setTouch(SDL_FingerID id, float x, float y) {
         for (auto& t : touches) {
@@ -320,6 +336,14 @@ static void handleEvent(Input& in, SDL_Renderer* r, SDL_Window* window, const SD
                 in.padId = NO_FINGER;
             }
             break;
+        case SDL_KEYDOWN: {
+            if (e.key.keysym.sym == SDLK_SELECT) in.selectPressed = true;
+            break;
+        }
+        case SDL_KEYUP: {
+            if (e.key.keysym.sym == SDLK_SELECT) in.selectPressed = false;
+            break;
+        }
         default:
             break;
     }
@@ -420,6 +444,7 @@ static void updateHid(HidState& hid, const Input& in) {
         if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) held |= BTN_R;
         if (btn(SDL_CONTROLLER_BUTTON_START)) held |= BTN_START;
         if (btn(SDL_CONTROLLER_BUTTON_BACK)) held |= BTN_SELECT;
+        if (in.selectPressed) held |= BTN_SELECT;
         if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP)) held |= BTN_DUP;
         if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN)) held |= BTN_DDOWN;
         if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) held |= BTN_DLEFT;
