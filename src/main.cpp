@@ -31,6 +31,24 @@ static bool loadHeader(const std::string& path, unsigned char* buf, size_t& len)
     return len > 0;
 }
 
+// looksLike3dsGame - checks if a header has valid NCSD/NCCH magic bytes
+static bool looksLike3dsGame(const unsigned char* buf, size_t len) {
+    if (len < 0x104) return false;
+    return std::memcmp(buf + 0x100, "NCSD", 4) == 0 ||
+           std::memcmp(buf + 0x100, "NCCH", 4) == 0;
+}
+
+// tintFor - returns a color based on the state and position
+// This is used for the gradient background on the top screen
+static uint32_t tintFor(State s, int y, int h) {
+    int lift = y * 40 / h;
+    switch (s) {
+        case State::Valid: return rgb(lift, 70 + lift, 30 + lift);
+        case State::Invalid: return rgb(80 + lift, 10 + lift, 10 + lift);
+        default: return rgb(lift, lift, 60 + lift);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 3DS-style State Machine
 // ---------------------------------------------------------------------------
