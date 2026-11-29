@@ -20,6 +20,17 @@
 // ---------------------------------------------------------------------------
 enum class State { Waiting, Valid, Invalid };
 
+static const size_t HEADER_SIZE = 512;
+
+// Original header loading function
+static bool loadHeader(const std::string& path, unsigned char* buf, size_t& len) {
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    len = std::fread(buf, 1, HEADER_SIZE, f);
+    std::fclose(f);
+    return len > 0;
+}
+
 // ---------------------------------------------------------------------------
 // 3DS-style State Machine
 // ---------------------------------------------------------------------------
