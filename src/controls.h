@@ -27,8 +27,9 @@ struct Ctrl {
 struct Layout {
     int vw = 1280;
     int vh = 720;
-    SDL_Rect top = {0, 0, 0, 0};  // top 3DS screen
-    SDL_Rect bot = {0, 0, 0, 0};  // bottom 3DS screen
+    SDL_Rect screen = {0, 0, 0, 0};  // the visible 3DS screen
+    bool showBottom = false;         // false = top screen, true = bottom
+    SDL_Rect swap = {0, 0, 0, 0};    // button that switches screens
     int cpX = 0, cpY = 0, cpR = 100;  // circle pad
     int dpadX = 0, dpadY = 0;         // centre of the D-pad cross
     int faceX = 0, faceY = 0;         // centre of the A/B/X/Y diamond
@@ -51,14 +52,16 @@ static void computeLayout(int winW, int winH) {
     const int vw = L.vw;
     const int M = 24;  // margin from the screen edge
 
-    // Screens, centred at the top.
-    const int topW = 520, topH = 312, botW = 416, botH = 312, gap = 24, scrY = 36;
-    const int sx = (vw - (topW + gap + botW)) / 2;
-    L.top = {sx, scrY, topW, topH};
-    L.bot = {sx + topW + gap, scrY, botW, botH};
-
-    // Shoulder + SELECT/START row, just under the screens.
+    // One 3DS screen at a time, centred above the controls. The aspect follows
+    // whichever screen is visible, so the image never stretches.
+    const int scrY = 36, gap = 12;
     const int rowY = 372, rowH = 56;
+    const int scrH = rowY - scrY - gap;
+    const int scrW = L.showBottom ? scrH * BOT_W / BOT_H : scrH * TOP_W / TOP_H;
+    L.screen = {(vw - scrW) / 2, scrY, scrW, scrH};
+
+    // Swap button, immediately left of the SET button.
+    L.swap = {vw - 176, 10, 78, 48};
 
     // Left thumb: circle pad and D-pad.
     L.cpR = 100;
@@ -75,6 +78,7 @@ static void computeLayout(int winW, int winH) {
         return SDL_Rect{L.faceX + dx - FACE_R, L.faceY + dy - FACE_R, FACE_R * 2, FACE_R * 2};
     };
 
+    // Shoulder + SELECT/START row, just under the screen.
     L.ctrls = {
         {BTN_L, {M, rowY, 170, rowH}, false, "L"},
         {BTN_ZL, {M + 180, rowY, 110, rowH}, false, "ZL"},
@@ -111,9 +115,11 @@ static const Glyph kGlyphs[] = {
     {'C', {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E}},
     {'E', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}},
     {'L', {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F}},
+    {'P', {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}},
     {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}},
     {'S', {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}},
     {'T', {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}},
+    {'W', {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A}},
     {'X', {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}},
     {'Y', {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04}},
     {'Z', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F}},
@@ -364,11 +370,12 @@ static void updateHid(HidState& hid, const Input& in) {
         held |= faceAt(t.x, t.y);
         held |= dpadAt(t.x, t.y);
 
-        if (!touching && t.x >= L.bot.x && t.x < L.bot.x + L.bot.w && t.y >= L.bot.y &&
-            t.y < L.bot.y + L.bot.h) {
+        if (L.showBottom && !touching && t.x >= L.screen.x &&
+            t.x < L.screen.x + L.screen.w && t.y >= L.screen.y &&
+            t.y < L.screen.y + L.screen.h) {
             touching = true;
-            tx = static_cast<int>((t.x - L.bot.x) * BOT_W / L.bot.w);
-            ty = static_cast<int>((t.y - L.bot.y) * BOT_H / L.bot.h);
+            tx = static_cast<int>((t.x - L.screen.x) * BOT_W / L.screen.w);
+            ty = static_cast<int>((t.y - L.screen.y) * BOT_H / L.screen.h);
         }
     }
 
@@ -487,4 +494,13 @@ static void drawControls(SDL_Renderer* r, const HidState& hid) {
             drawText(r, c.label, cx, cy, scale);
         }
     }
+}
+
+// Top-right button that switches between the top and bottom screen.
+static void drawSwapButton(SDL_Renderer* r) {
+    const SDL_Rect& b = gL.swap;
+    SDL_SetRenderDrawColor(r, 44, 44, 56, 255);
+    SDL_RenderFillRect(r, &b);
+    SDL_SetRenderDrawColor(r, 215, 215, 230, 255);
+    drawText(r, "SWAP", b.x + b.w / 2, b.y + b.h / 2, 3);
 }

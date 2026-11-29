@@ -119,6 +119,7 @@ int main(int, char**) {
     SDL_FingerID stickFinger = NO_FINGER;
     SDL_FingerID uiFinger = NO_FINGER;
     bool btnHeld = false;
+    bool swapHeld = false;
 
     Camera cam;
 
@@ -163,6 +164,17 @@ int main(int, char**) {
         }
         if (onBtn && !btnHeld) st.open = !st.open;
         btnHeld = onBtn;
+
+        // --- Screen swap -------------------------------------------------
+        bool onSwap = false;
+        for (const auto& t : input.touches) {
+            if (pointInRect(t.x, t.y, gL.swap)) onSwap = true;
+        }
+        if (onSwap && !swapHeld && !st.open) {
+            gL.showBottom = !gL.showBottom;
+            applyLayout(renderer);  // screen aspect changed
+        }
+        swapHeld = onSwap;
 
         // --- Settings: taps on the rows ----------------------------------
         if (st.open) {
@@ -247,53 +259,55 @@ int main(int, char**) {
 
         float time = static_cast<float>(SDL_GetTicks()) * 0.001f;
 
-        // --- Draw the top screen ------------------------------------------
-        top.clearDepth();
-        for (int y = 0; y < top.h; y++) top.fillRect(0, y, top.w, 1, tintFor(state, y, top.h));
+        if (!gL.showBottom) {
+            // --- Draw the top screen --------------------------------------
+            top.clearDepth();
+            for (int y = 0; y < top.h; y++) top.fillRect(0, y, top.w, 1, tintFor(state, y, top.h));
 
-        if (headerLen >= 0x120) {
-            int cellW = top.w / 32;
-            int cellH = (top.h * 10) / 240;
-            if (cellW < 1) cellW = 1;
-            if (cellH < 1) cellH = 1;
-            for (int i = 0; i < 32; i++) {
-                int v = header[0x100 + i];
-                top.fillRect(i * cellW, 0, cellW - 1, cellH, rgb(v, v, v));
+            if (headerLen >= 0x120) {
+                int cellW = top.w / 32;
+                int cellH = (top.h * 10) / 240;
+                if (cellW < 1) cellW = 1;
+                if (cellH < 1) cellH = 1;
+                for (int i = 0; i < 32; i++) {
+                    int v = header[0x100 + i];
+                    top.fillRect(i * cellW, 0, cellW - 1, cellH, rgb(v, v, v));
+                }
             }
+
+            drawTestScene(top, cam, time);
+
+            top.fillRect(static_cast<int>(boxX), static_cast<int>(boxY), 24, 24, palette[colorIdx]);
+            top.upload();
+        } else {
+            // --- Draw the bottom screen -----------------------------------
+            bottom.clear(rgb(20, 20, 26));
+            for (int x = 0; x < bottom.w; x += 20)
+                bottom.fillRect(x, 0, 1, bottom.h, rgb(40, 40, 50));
+            for (int y = 0; y < bottom.h; y += 20)
+                bottom.fillRect(0, y, bottom.w, 1, rgb(40, 40, 50));
+            if (hid.touching) {
+                int dotX = hid.touchX * bottom.w / BOT_W;
+                int dotY = hid.touchY * bottom.h / BOT_H;
+                bottom.fillRect(dotX - 6, dotY - 6, 12, 12, rgb(0, 220, 255));
+            }
+            bottom.upload();
         }
-
-        drawTestScene(top, cam, time);
-
-        top.fillRect(static_cast<int>(boxX), static_cast<int>(boxY), 24, 24, palette[colorIdx]);
-
-        // --- Draw the bottom screen ---------------------------------------
-        bottom.clear(rgb(20, 20, 26));
-        for (int x = 0; x < bottom.w; x += 20) bottom.fillRect(x, 0, 1, bottom.h, rgb(40, 40, 50));
-        for (int y = 0; y < bottom.h; y += 20) bottom.fillRect(0, y, bottom.w, 1, rgb(40, 40, 50));
-        if (hid.touching) {
-            int dotX = hid.touchX * bottom.w / BOT_W;
-            int dotY = hid.touchY * bottom.h / BOT_H;
-            bottom.fillRect(dotX - 6, dotY - 6, 12, 12, rgb(0, 220, 255));
-        }
-
-        top.upload();
-        bottom.upload();
 
         // --- Present ------------------------------------------------------
         SDL_SetRenderDrawColor(renderer, 24, 24, 28, 255);
         SDL_RenderClear(renderer);
 
         SDL_SetRenderDrawColor(renderer, 10, 10, 12, 255);
-        SDL_Rect bezelTop = {gL.top.x - 8, gL.top.y - 8, gL.top.w + 16, gL.top.h + 16};
-        SDL_Rect bezelBot = {gL.bot.x - 8, gL.bot.y - 8, gL.bot.w + 16, gL.bot.h + 16};
-        SDL_RenderFillRect(renderer, &bezelTop);
-        SDL_RenderFillRect(renderer, &bezelBot);
+        SDL_Rect bezel = {gL.screen.x - 8, gL.screen.y - 8, gL.screen.w + 16,
+                          gL.screen.h + 16};
+        SDL_RenderFillRect(renderer, &bezel);
 
-        SDL_RenderCopy(renderer, top.tex, nullptr, &gL.top);
-        SDL_RenderCopy(renderer, bottom.tex, nullptr, &gL.bot);
+        SDL_RenderCopy(renderer, gL.showBottom ? bottom.tex : top.tex, nullptr, &gL.screen);
 
         drawControls(renderer, hid);
         drawCStick(renderer, stick.active ? stick.x : 0.0f, stick.active ? stick.y : 0.0f);
+        drawSwapButton(renderer);
         drawSettingsButton(renderer, st.open);
         if (st.open) drawSettingsPanel(renderer, st);
 
