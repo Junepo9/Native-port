@@ -11,6 +11,7 @@ struct Settings {
     int fpsIdx = 1;     // 0 = 30, 1 = 60, 2 = uncapped
     int filterIdx = 0;  // 0 = nearest, 1 = smooth
     bool open = false;
+    int hoverRow = -1;  // currently hovered row index (-1 = none)
 };
 
 static const int kResHeights[5] = {240, 480, 720, 960, 1080};
@@ -31,7 +32,6 @@ static inline SDL_Rect settingsButtonRect() {
     r.h = 48;
     return r;
 }
-
 static inline int settingsPanelW() {
     int w = gL.vw - 120;
     if (w > 640) w = 640;
@@ -43,76 +43,104 @@ static inline int settingsPanelH() {
     return h;
 }
 static inline int settingsPanelX() { return (gL.vw - settingsPanelW()) / 2; }
-static inline int settingsPanelY() { return (gL.vh - settingsPanelH()) / 2; }
+static inline int settingsPanelY() { return (gL.vh - settingsPanelH()) / 2;}
 
-// Four rows: resolution, fps limit, filter, back.
-static inline SDL_Rect settingsRowRect(int i) {
+// Row layout: four rows spaced evenly, with labels left and values right.
+static inline SDL_Rect settingsRowRect(int i, int panelW) {
     SDL_Rect r;
-    r.x = settingsPanelX() + 24;
-    r.y = settingsPanelY() + 92 + i * 76;
-    r.w = settingsPanelW() - 48;
+    r.x = 24;
+    r.y = 92 + i * 76;
+    r.w = panelW - 48;
     r.h = 64;
     return r;
 }
 
+// Visual constants
+static const SDL_Color kRowBg = {38, 38, 48, 255};
+static const SDL_Color kRowHover = {58, 58, 72, 255};
+static const SDL_Color kRowSel = {78, 78, 96, 255};
+static const SDL_Color kTextDisabled = {210, 210, 228, 255};
+static const SDL_Color kTextAccent = {120, 220, 150, 255};
+static const SDL_Color kLabelColor = {180, 180, 190, 255};
+
 static void drawSettingsButton(SDL_Renderer* r, bool open) {
     SDL_Rect b = settingsButtonRect();
-    if (open) {
-        SDL_SetRenderDrawColor(r, 88, 88, 112, 255);
-    } else {
-        SDL_SetRenderDrawColor(r, 44, 44, 56, 255);
-    }
+    SDL_SetRenderDrawColor(r,
+                           open ? 88 : 44,
+                           open ? 88 : 44,
+                           open ? 112 : 56, 255);
     SDL_RenderFillRect(r, &b);
     SDL_SetRenderDrawColor(r, 215, 215, 230, 255);
     drawText(r, "SET", b.x + b.w / 2, b.y + b.h / 2, 3);
 }
 
 static void drawSettingsPanel(SDL_Renderer* r, const Settings& st) {
+    int panelW = settingsPanelW();
+    int panelH = settingsPanelH();
+    int panelX = settingsPanelX();
+    int panelY = settingsPanelY();
+
+    // Dark overlay
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r, 0, 0, 0, 170);
-    SDL_Rect full;
-    full.x = 0;
-    full.y = 0;
-    full.w = gL.vw;
-    full.h = gL.vh;
-    SDL_RenderFillRect(r, &full);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 180);
+    SDL_Rect overlay = {panelX - 20, panelY - 20, panelW + 40, panelH + 40};
+    SDL_RenderFillRect(r, &overlay);
 
-    SDL_Rect p;
-    p.x = settingsPanelX();
-    p.y = settingsPanelY();
-    p.w = settingsPanelW();
-    p.h = settingsPanelH();
+    // Panel background
     SDL_SetRenderDrawColor(r, 26, 26, 34, 255);
-    SDL_RenderFillRect(r, &p);
+    SDL_Rect panel = {panelX, panelY, panelW, panelH};
+    SDL_RenderFillRect(r, &panel);
 
+    // Accent bar
     SDL_SetRenderDrawColor(r, 88, 88, 112, 255);
-    SDL_Rect accent;
-    accent.x = p.x;
-    accent.y = p.y;
-    accent.w = p.w;
-    accent.h = 3;
+    SDL_Rect accent = {panelX, panelY, panelW, 3};
     SDL_RenderFillRect(r, &accent);
 
+    // Title
     SDL_SetRenderDrawColor(r, 235, 235, 245, 255);
-    drawText(r, "GRAPHICS", p.x + p.w / 2, p.y + 46, 4);
+    drawText(r, "GRAPHICS", panelX + panelW / 2, panelY + 48, 4);
 
-    const char* labels[4] = {"RESOLUTION", "FPS LIMIT", "FILTER", "BACK"};
-    const char* values[4] = {kResNames[st.resIdx], kFpsNames[st.fpsIdx],
-                             kFilterNames[st.filterIdx], ""};
+    // Row definitions: {label, value_getter, value_formatter}
+    struct Row { const char* label; const char* (*val)(const Settings&); const char* (*fmt)(const char*); };
+    Row rows[4] = {
+        {"RESOLUTION", [](const Settings& s) { return kResNames[s.resIdx]; }, [](const char* v) { return v; }},
+        {"FPS LIMIT",   [](const Settings& s) { return kFpsNames[s.fpsIdx]; },   [](const char* v) { return v; }},
+        {"FILTER",      [](const Settings& s) { return kFilterNames[s.filterIdx]; }, [](const char* v) { return v; }},
+        {"BACK",        nullptr,                                      [](const char* v) { return ""; }},
+    };
 
     for (int i = 0; i < 4; i++) {
-        SDL_Rect row = settingsRowRect(i);
+        SDL_Rect row = settingsRowRect(i, panelW);
+        SDL_Color rowColor = kRowBg;
 
-        SDL_SetRenderDrawColor(r, 38, 38, 48, 255);
+        // Highlight hovered row
+        if (st.hoverRow == i) {
+            rowColor = (i == 3) ? kRowSel : kRowHover;
+        }
+
+        SDL_SetRenderDrawColor(r, rowColor.r, rowColor.g, rowColor.b, rowColor.a);
         SDL_RenderFillRect(r, &row);
 
-        SDL_SetRenderDrawColor(r, 210, 210, 228, 255);
+        // Draw label (left side) and value (right side)
+        int textY = row.y + (row.h - 12) / 2 + 12;
+
+        // Label
+        SDL_SetRenderDrawColor(r, kLabelColor.r, kLabelColor.g, kLabelColor.b, kLabelColor.a);
+        drawText(r, rows[i].label, 24, textY, 3);
+
+        // Value - show on rows 0-2, BACK text on row 3
+        if (i < 3 && rows[i].val) {
+            const char* val = rows[i].val(st);
+            int valX = panelX + panelW - 24 - 6;  // right-aligned with margin
+            int valY = textY;
+            SDL_SetRenderDrawColor(r, kTextAccent.r, kTextAccent.g, kTextAccent.b, kTextAccent.a);
+            drawText(r, val, valX, valY, 3);
+        }
+
+        // BACK text on last row
         if (i == 3) {
-            drawText(r, labels[i], row.x + row.w / 2, row.y + row.h / 2, 3);
-        } else {
-            drawText(r, labels[i], row.x + row.w / 4, row.y + row.h / 2, 3);
-            SDL_SetRenderDrawColor(r, 120, 220, 150, 255);
-            drawText(r, values[i], row.x + (row.w * 3) / 4, row.y + row.h / 2, 3);
+            SDL_SetRenderDrawColor(r, kTextDisabled.r, kTextDisabled.g, kTextDisabled.b, kTextDisabled.a);
+            drawText(r, rows[i].label, 24, textY, 3);
         }
     }
 }

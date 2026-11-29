@@ -189,7 +189,7 @@ int main(int, char**) {
             SDL_FingerID hitId = NO_FINGER;
             for (const auto& t : input.touches) {
                 for (int i = 0; i < 4; i++) {
-                    if (pointInRect(t.x, t.y, settingsRowRect(i))) {
+                    if (pointInRect(t.x, t.y, settingsRowRect(i, settingsPanelW()))) {
                         hitRow = i;
                         hitId = t.id;
                         break;
@@ -209,8 +209,15 @@ int main(int, char**) {
                 } else {
                     st.open = false;
                 }
+                st.hoverRow = -1; // reset hover after selection
+            } else if (hitRow >= 0) {
+                st.hoverRow = hitRow; // set hover while over a row
+            } else {
+                st.hoverRow = -1;
             }
             if (hitRow < 0) uiFinger = NO_FINGER;
+        } else {
+            st.hoverRow = -1;
         }
 
         // Apply a resolution or filter change now that input is settled.
