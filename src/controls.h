@@ -1,3 +1,31 @@
+\/*
+ * controls.h - Input handling and layout management
+ * 
+ * Manages the 3DS-style control layout and input handling for the application.
+ * Features a dual-screen layout with top screen display and bottom screen controls.
+ * 
+ * Layout Constants:
+ * - TOP_W, TOP_H: Top screen dimensions (400x240)
+ * - BOT_W, BOT_H: Bottom screen dimensions (320x240)
+ * - Various margin and spacing constants for control placement
+ * 
+ * Layout Elements:
+ * - Control pad (circle pad + D-pad) on the left
+ * - Face buttons (A, B, X, Y) on the right
+ * - Shoulder buttons (L, R, ZL, ZR) on the top row
+ * - Select/Select buttons
+ * - C-stick for camera control (New 3DS)
+ * 
+ * Input Handling:
+ * - Touch input mapping to control inputs
+ * - Gamepad support
+ * - Keyboard emulation for desktop
+ * - Hit testing for control regions
+ * 
+ * Global State:
+ * - gL: Global layout state containing all rectangles and positions
+ */
+
 #pragma once
 #include <SDL.h>
 

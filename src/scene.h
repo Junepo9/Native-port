@@ -1,3 +1,34 @@
+\/*
+ * scene.h - 3D test scene and math utilities
+ * 
+ * Contains the math functions and 3D scene rendering code for the application.
+ * All math is implemented without external libraries - own vector/matrix operations.
+ * 
+ * Math Utilities:
+ * - Vec3: 3D vector class
+ * - v3(): Vector creation function
+ * - subV(), dotV(), crossV(), normalizeV(): Vector operations
+ * - Vec3 array constants: kCubeVerts, cube vertex definitions
+ * - kCubeTris: Cube triangle definitions
+ * - kLight: Light direction vector
+ * 
+ * Camera Functions:
+ * - Camera struct: Position and orientation
+ * - viewV(): View space transformation
+ * - projectV(): Perspective projection to screen pixels
+ * 
+ * Scene Rendering:
+ * - drawCubeAt(): Draw textured cube at position
+ * - drawCube(): Draw cube at origin
+ * - drawGrid(): Draw grid lines on screen
+ * - drawTestScene(): Render the complete test scene
+ * 
+ * Camera Parameters:
+ * - yaw, pitch: Camera rotation
+ * - dist: Camera distance from target
+ * - focal: Field of view focal length
+ */
+
 #pragma once
 #include <cmath>
 

@@ -1,3 +1,22 @@
+\/*
+ * cstick.h - New 3DS C-stick functionality
+ * 
+ * Contains the C-stick implementation for the New Nintendo 3DS.
+ * The C-stick is placed in the empty band between the D-pad and the face buttons.
+ * 
+ * Constants:
+ * - CSTICK_R: C-stick radius (52 pixels)
+ * 
+ * Structs:
+ * - StickAxis: Holds X/Y axis values and active state
+ * 
+ * Functions:
+ * - cstickCx(): Calculate C-stick X position
+ * - cstickCy(): Calculate C-stick Y position (fixed at row 592)
+ * - pollCStick(): Read C-stick state, adopt finger if present
+ * - drawCStick(): Render the C-stick UI element
+ */
+
 #pragma once
 #include <SDL.h>
 

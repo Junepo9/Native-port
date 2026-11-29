@@ -1,3 +1,25 @@
+\/*
+ * hid.h - Button bit definitions and HID state
+ * 
+ * Contains the button bit definitions used throughout the application,
+ * styled after the 3DS hardware input format.
+ * 
+ * Button Enum:
+ * - BTN_A, BTN_B, BTN_X, BTN_Y: Face buttons
+ * - BTN_L, BTN_R: Shoulder buttons
+ * - BTN_ZL, BTN_ZR: Z-buttons
+ * - BTN_START, BTN_SELECT: Menu buttons
+ * - BTN_DUP, BTN_DDOWN, BTN_DLEFT, BTN_DRIGHT: D-pad directions
+ * 
+ * HIDState Struct:
+ * - held: Buttons currently held down
+ * - down: Buttons pressed this frame
+ * - up: Buttons released this frame
+ * - circleX, circleX: Circle stick X/Y (-1 to 1)
+ * - touching: Whether touch input is active
+ * - touchX, touchY: Touch position on bottom screen (0-319/0-239)
+ */
+
 #pragma once
 #include <cstdint>
 

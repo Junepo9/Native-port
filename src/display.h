@@ -1,3 +1,34 @@
+\/*
+ * display.h - Screen dimensions and rendering utilities
+ * 
+ * Contains screen dimension constants and rendering utility functions
+ * for the dual-screen 3DS-style display.
+ * 
+ * Screen Constants:
+ * - TOP_W, TOP_H: Top screen resolution (400x240)
+ * - BOT_W, BOT_H: Bottom screen resolution (320x240)
+ * - RGB(): Color creation function (0xAARRGGBB format)
+ * 
+ * Screen Struct:
+ * - w, h: Dimensions
+ * - tex: SDL texture handle
+ * - pixels: Pixel buffer (0xAARRGGBB format)
+ * - zbuf: Depth buffer (1.0 = far, 0.0 = at eye)
+ * 
+ * Rendering Functions:
+ * - create(): Initialize screen texture
+ * - destroy(): Clean up texture resources
+ * - clear(): Fill screen with color
+ * - clearDepth(): Reset depth buffer
+ * - fillRect(): Draw filled rectangle
+ * - fillTriangle(): Draw filled triangle with depth testing
+ * - upload(): Update texture from pixel buffer
+ * 
+ * Geometry Functions:
+ * - edge(): Triangle edge calculation
+ * - fillTriangle(): Draw filled triangle with depth test
+ */
+
 #pragma once
 #include <SDL.h>
 #include <algorithm>

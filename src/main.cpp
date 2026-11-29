@@ -1,3 +1,26 @@
+\/*
+ * main.cpp - Main application for OoT3D Port
+ * 
+ * This file contains the complete 3DS-style application with:
+ * - Health & Safety warning screen (authentic 3DS startup)
+ * - File browser / ROM selector for .3ds/.nds/.bin/.zip files
+ * - Header validation (Valid/Invalid states)
+ * - State machine management (Health -> Browser -> Waiting/Valid/Invalid -> Quit)
+ * - OpenGL ES 2 renderer for Huawei Y9s/Mate 9s (Mali-G51 GPU)
+ * - Software fallback renderer
+ * - 3DS-styled UI throughout
+ * 
+ * Key functions:
+ * - loadHeader(): Reads 512-byte ROM header from file
+ * - looksLike3dsGame(): Validates NCSD/NCCH magic bytes
+ * - tintFor(): Returns gradient colors based on state and position
+ * - AppState enum: Health -> Browser -> Waiting/Valid/Invalid -> Quit
+ * - FileEntry struct: Holds ROM filename, path, and validation state
+ * - drawHealthScreen(): Classic 3DS health warning screen
+ * - drawBrowser(): 3DS-styled file browser UI
+ * - Main loop: Handles state transitions and rendering
+ */
+
 #include <SDL.h>
 
 #include <cmath>

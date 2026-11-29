@@ -1,3 +1,31 @@
+\/*
+ * settings.h - Graphics settings configuration
+ * 
+ * Contains the Settings struct and configuration constants for the application.
+ * Manages resolution, frame rate, and filter options with hover highlighting.
+ * 
+ * Struct Fields:
+ * - resIdx: Index into resolution heights array (0-4)
+ * - fpsIdx: Frame rate index (0=30, 1=60, 2=uncapped)
+ * - filterIdx: Filter mode index (0=nearest, 1=smooth)
+ * - open: Whether the settings panel is open
+ * - hoverRow: Currently hovered row index for UI highlighting
+ * 
+ * Constants:
+ * - kResHeights: Array of supported resolution heights [240, 480, 720, 960, 1080]
+ * - kResNames: Human-readable resolution names
+ * - kFpsNames: Human-readable frame rate names
+ * - kFilterNames: Human-readable filter mode names
+ * 
+ * Functions:
+ * - pointInRect(): Rectangle hit testing
+ * - settingsButtonRect(): Settings button rectangle
+ * - settingsPanelW/H(): Panel dimension calculations
+ * - settingsRowRect(): Individual row rectangle
+ * - drawSettingsButton(): Render the settings button
+ * - drawSettingsPanel(): Render the full settings panel with hover highlighting
+ */
+
 #pragma once
 #include <SDL.h>
 

@@ -1,3 +1,25 @@
+\/*
+ * gpu_renderer.h - OpenGL renderer optimized for Huawei Y9s/Mate 9s
+ * 
+ * Contains the renderer selection and 3D rendering pipeline for the application.
+ * Features a 3-stage fallback chain for maximum compatibility:
+ * 1. OpenGL ES 2 on Android (Mali-G51 GPU in Huawei Y9s/Mate 9s, Kirin 710)
+ * 2. OpenGL on desktop
+ * 3. Software renderer (always available as last resort)
+ * 
+ * Structs and Functions:
+ * - CpuTri: Triangle structure for CPU rendering
+ * - gpuColor(): Color shading function
+ * - gpuProject(): Perspective projection from view space to screen pixels
+ * - gpuAddCube(): Generate cube triangles with shading
+ * - gpuDrawGrid(): Draw grid lines on the screen
+ * - gpuDrawTestScene(): Render the test scene (ground grid + cubes)
+ * - gpuDrawTopScreen(): Draw the complete top screen including gradient, header, and 3D scene
+ * - rendererIsSoftware(): Check if the current renderer is software
+ * - createGpuRenderer(): Create renderer with fallback chain
+ * - rendererIsSoftware(): Detect software renderer
+ */
+
 #pragma once
 #include <SDL.h>
 
